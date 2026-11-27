@@ -1,0 +1,17 @@
+﻿@page "/"
+@inject NavigationManager Nav
+
+<div class="d-flex justify-content-center align-items-center vh-100">
+    <div class="spinner-border text-danger" role="status"></div>
+    <span class="ms-2 fw-bold">Loading LifePulse Pro...</span>
+</div>
+
+@code {
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Nav.NavigateTo("/blood-hub", replace: true);
+        }
+    }
+}
