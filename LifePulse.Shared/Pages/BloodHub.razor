@@ -45,6 +45,29 @@
     }
 </style>
 
+@if (!string.IsNullOrEmpty(hospitalPassMessage))
+{
+    <div class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="background:rgba(0,0,0,0.65); z-index:9999;">
+        <div class="card border-0 shadow-lg rounded-4 overflow-hidden" style="max-width:480px; width:92%;">
+            <div class="card-header bg-success text-white py-3 px-4 d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="fw-bold fs-5">Official Hospital Donation Pass</div>
+                    <div class="small text-warning">ہسپتال کی طرف سے جاری کردہ وقت کی پرچی</div>
+                </div>
+                <button class="btn btn-sm btn-light fw-bold" @onclick="() => hospitalPassMessage = string.Empty">X</button>
+            </div>
+            <div class="card-body p-4 bg-white">
+                <div class="p-3 rounded-4 bg-light border border-success mb-3" style="white-space:pre-line; font-size:1.02rem; line-height:1.65;">
+                    @hospitalPassMessage
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-success fw-bold flex-grow-1 py-2 rounded-3" onclick="window.print()">Print / Save Slip</button>
+                    <button class="btn btn-outline-secondary fw-bold px-4 py-2 rounded-3" @onclick="() => hospitalPassMessage = string.Empty">Done</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
 <div class="container-fluid py-3" style="background-color:#f8fafc;min-height:100vh;">
     <!-- Header Banner -->
     <div class="card border-0 rounded-4 shadow-sm mb-3 text-white" style="background:linear-gradient(120deg,#0f172a,#991b1b);">
@@ -72,7 +95,14 @@
 
     @if (!string.IsNullOrEmpty(alertMessage))
     {
-        <div class="alert @(alertIsError ? "alert-danger" : "alert-success") py-3 shadow-sm fw-bold rounded-4">@alertMessage</div>
+        <div style="position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 10050; width: 92%; max-width: 520px;">
+            <div class="alert @(alertIsError ? "alert-danger" : "alert-success") shadow-lg fw-bold rounded-4 d-flex justify-content-between align-items-center p-3 border-2" style="box-shadow: 0 12px 30px rgba(0,0,0,0.28) !important;">
+                <div class="pe-2" style="font-size: 0.95rem; line-height: 1.5;">
+                    @(alertIsError ? "[!] " : "[OK] ")@alertMessage
+                </div>
+                <button type="button" class="btn-close" aria-label="Close" @onclick='() => alertMessage = ""'></button>
+            </div>
+        </div>
     }
 
     <!-- Direct Donation Center Popup Modal -->
@@ -87,32 +117,95 @@
                     </div>
                     <button class="btn btn-sm btn-light fw-bold" @onclick="() => selectedRequestForDonation = null">X</button>
                 </div>
-                <div class="card-body row g-3 p-4">
-                    <div class="col-12">
-                        <label class="form-label fw-bold mb-0">Select Medically Cleared Donor</label>
-                        <span class="ur-sub text-muted" style="text-align:left;">صحت مند اور تصدیق شدہ ڈونر منتخب کریں</span>
-                        <select class="form-select form-select-lg" @bind="selectedDonorId">
-                            <option value="0">-- Select Your Name / اپنا نام اور شناختی کارڈ منتخب کریں --</option>
-                            @foreach (var d in donors.Where(x => x.IsAvailable && x.DaysRemaining == 0))
-                            {
-                                <option value="@d.DonorId">@d.FullName (@d.BloodGroup) - CNIC: @d.CNIC - @d.City</option>
-                            }
-                        </select>
-                        @if (!donors.Any(x => x.IsAvailable && x.DaysRemaining == 0))
-                        {
-                            <div class="text-danger small fw-bold mt-2">Abhi koi available donor nahi hai — pehle Tab 2 se donor register karein!</div>
-                        }
-                    </div>
-                    <div class="col-12 d-flex flex-wrap gap-2">
-                        <button class="btn btn-success fw-bold px-4 py-2 flex-fill" @onclick="ConfirmDirectDonation">
-                            <div>Confirm Blood Donation</div>
-                            <span class="ur-pill text-white">خون عطیہ کی تصدیق کریں</span>
+                <div class="card-body p-3 p-md-4" style="max-height: 78vh; overflow-y: auto;">
+                    <div class="btn-group w-100 mb-3" role="group">
+                        <button type="button" class="btn @(!isInlineNewDonor ? "btn-danger fw-bold" : "btn-outline-danger")" @onclick="() => isInlineNewDonor = false">
+                            Already Registered
                         </button>
-                        <button class="btn btn-outline-danger fw-bold px-3 py-2" @onclick='() => { selectedRequestForDonation = null; activeTab = "donate_offer"; }'>
-                            <div>+ Fill Health Form First</div>
-                            <span class="ur-pill">پہلے طبی معائنہ فارم پُر کریں</span>
+                        <button type="button" class="btn @(isInlineNewDonor ? "btn-danger fw-bold" : "btn-outline-danger")" @onclick="() => { isInlineNewDonor = true; newDonor.BloodGroup = selectedRequestForDonation.BloodGroup; newDonor.City = selectedRequestForDonation.City; newDonor.HospitalName = selectedRequestForDonation.HospitalName; }">
+                            + New Donor (Fill Here)
                         </button>
                     </div>
+
+                    @if (!isInlineNewDonor)
+                    {
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label fw-bold mb-0">Select Medically Cleared Donor</label>
+                                <span class="ur-sub text-muted" style="text-align:left;">صحت مند اور تصدیق شدہ ڈونر منتخب کریں</span>
+                                <select class="form-select form-select-lg" @bind="selectedDonorId">
+                                    <option value="0">-- Select Your Name / اپنا نام منتخب کریں --</option>
+                                    @foreach (var d in donors.Where(x => x.IsAvailable && x.DaysRemaining == 0))
+                                    {
+                                        <option value="@d.DonorId">@d.FullName (@d.BloodGroup) - CNIC: ***@(d.CNIC?.Length >= 4 ? d.CNIC.Substring(d.CNIC.Length - 4) : "****") - @d.City</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-bold text-dark small mb-1">Security Check: Enter Your CNIC or Phone *</label>
+                                <input class="form-control" placeholder="Enter registered CNIC or Phone to verify" @bind="donorVerifyInput" />
+                            </div>
+                            
+                            <div class="col-12 d-grid">
+                                <button class="btn btn-success fw-bold py-3" @onclick="ConfirmDirectDonation">
+                                    <div>Confirm Blood Donation</div>
+                                    <span class="ur-pill text-white">خون عطیہ کی تصدیق کریں</span>
+                                </button>
+                            </div>
+                            <div class="col-12 text-center">
+                                <small class="text-muted">First time donating? Tap <strong>+ New Donor (Fill Here)</strong> above to add your details &amp; donate right here.</small>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="row g-2">
+                            <div class="col-12">
+                                <div class="alert alert-info py-2 px-3 small mb-2 rounded-3">
+                                    Blood Group <strong>@selectedRequestForDonation.BloodGroup</strong> &amp; Hospital <strong>@selectedRequestForDonation.HospitalName</strong> auto-selected.
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <input class="form-control" placeholder="Full Name / پورا نام *" @bind="newDonor.FullName" />
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <input class="form-control" placeholder="CNIC (e.g. 38301-xxxxxxx-x) *" @bind="newDonor.CNIC" />
+                            </div>
+                            <div class="col-8">
+                                <input class="form-control" placeholder="Phone Number / فون نمبر *" @bind="newDonor.Phone" />
+                            </div>
+                            <div class="col-4">
+                                <input type="number" class="form-control" placeholder="Age *" @bind="newDonor.Age" />
+                            </div>
+                            <div class="col-12 mt-2">
+                                <div class="p-2 rounded-3 bg-light border small">
+                                    <div class="fw-bold text-danger mb-1">Mandatory Medical Screening (All 4 Required):</div>
+                                    <div class="form-check mb-1">
+                                        <input class="form-check-input" type="checkbox" @bind="inlineChk1" id="chk1" />
+                                        <label class="form-check-label" for="chk1">Free from Hepatitis B/C, HIV, Malaria &amp; Syphilis</label>
+                                    </div>
+                                    <div class="form-check mb-1">
+                                        <input class="form-check-input" type="checkbox" @bind="inlineChk2" id="chk2" />
+                                        <label class="form-check-label" for="chk2">No fever, infection, tattoo, or surgery in last 6 months</label>
+                                    </div>
+                                    <div class="form-check mb-1">
+                                        <input class="form-check-input" type="checkbox" @bind="inlineChk3" id="chk3" />
+                                        <label class="form-check-label" for="chk3">Normal Blood Pressure &amp; Hemoglobin (Weight 50kg+)</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" @bind="inlineChk4" id="chk4" />
+                                        <label class="form-check-label" for="chk4">I confirm all health details are true &amp; accurate</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 d-grid mt-2">
+                                <button class="btn btn-danger fw-bold py-3" @onclick="RegisterAndDonateInline">
+                                    <div>Register Donor &amp; Donate Blood Now</div>
+                                    <span class="ur-pill text-white">ڈونر رجسٹر کریں اور ابھی خون عطیہ کریں</span>
+                                </button>
+                            </div>
+                        </div>
+                    }
                 </div>
             </div>
         </div>
@@ -158,99 +251,87 @@
         <div class="card border-0 shadow-sm rounded-4 mb-4">
             <div class="card-header bg-dark text-white fw-bold rounded-top-4 py-3">
                 <div>Patient Blood Request Form</div>
-                <span class="ur-sub text-warning" style="text-align:left;">مریض کے لیے خون منگوانے کا فارم</span>
+                <span class="ur-sub text-warning" style="text-align:left; font-size:1rem;">مریض کے لیے خون منگوانے کا فارم</span>
             </div>
-            <div class="card-body row g-3 p-4">
-                <div class="col-12 col-md-3">
-                    <label class="form-label fw-bold mb-0">Patient Name *</label>
-                    <span class="ur-sub text-muted" style="text-align:left;">مریض کا پورا نام</span>
-                    <input class="form-control" placeholder="e.g. Ahmed Khan" @bind="newRequest.PatientName" />
-                </div>
-                <div class="col-12 col-md-3">
-                    <label class="form-label fw-bold mb-0">Patient CNIC *</label>
-                    <span class="ur-sub text-muted" style="text-align:left;">مریض کا شناختی کارڈ نمبر</span>
-                    <input class="form-control" placeholder="35202-1234567-1" @bind="newRequest.PatientCNIC" />
-                </div>
-                <div class="col-6 col-md-2">
-                    <label class="form-label fw-bold mb-0">Contact Phone *</label>
-                    <span class="ur-sub text-muted" style="text-align:left;">رابطہ نمبر</span>
-                    <input class="form-control" placeholder="0300-1234567" @bind="newRequest.ContactPhone" />
-                </div>
-                <div class="col-6 col-md-2">
-                    <label class="form-label fw-bold mb-0">Blood Group *</label>
-                    <span class="ur-sub text-muted" style="text-align:left;">مطلوبہ بلڈ گروپ</span>
-                    <select class="form-select fw-bold text-danger" @bind="newRequest.BloodGroup"><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select>
-                </div>
-                <div class="col-6 col-md-2">
-                    <label class="form-label fw-bold mb-0">Urgency *</label>
-                    <span class="ur-sub text-muted" style="text-align:left;">نوعیت / ایمرجنسی</span>
-                    <select class="form-select fw-bold" @bind="newRequest.Urgency">
-                        <option value="Critical">Critical (ایمرجنسی)</option>
-                        <option value="Urgent">Urgent (فوری)</option>
-                        <option value="Normal">Normal (عام)</option>
-                    </select>
-                </div>
-                <div class="col-6 col-md-2">
-                    <label class="form-label fw-bold mb-0">Units Required *</label>
-                    <span class="ur-sub text-muted" style="text-align:left;">بوتلوں کی تعداد</span>
-                    <input type="number" min="1" max="10" class="form-control" @bind="newRequest.UnitsRequired" />
-                </div>
-                <div class="col-12 col-md-3">
-                    <label class="form-label fw-bold mb-0">City *</label>
-                    <span class="ur-sub text-muted" style="text-align:left;">شہر کا نام</span>
-                    <input class="form-control" placeholder="e.g. Islamabad" @bind="newRequest.City" />
-                </div>
-                <div class="col-12 col-md-3">
-                    <label class="form-label fw-bold mb-0">Hospital Name *</label>
-                    <span class="ur-sub text-muted" style="text-align:left;">ہسپتال کا نام</span>
-                    <input class="form-control" placeholder="e.g. PIMS Hospital" @bind="newRequest.HospitalName" />
-                </div>
-                <div class="col-6 col-md-2 d-flex flex-column justify-content-end">
-                    @if (!isRecording)
+            <div class="card-body p-4">
+                <div class="row g-3">
+                    <div class="col-12 col-md-4">
+                        <label class="form-label fw-bold">Patient Name / مریض کا نام *</label>
+                        <input class="form-control" placeholder="Enter patient name" @bind="newRequest.PatientName" />
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label fw-bold">Patient CNIC / مریض کا شناختی کارڈ *</label>
+                        <input class="form-control" placeholder="e.g. 38301-1234567-1" @bind="newRequest.PatientCNIC" />
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label fw-bold">Blood Group *</label>
+                        <select class="form-select" @bind="newRequest.BloodGroup">
+                            <option value="A+">A+</option>
+                            <option value="A-">A-</option>
+                            <option value="B+">B+</option>
+                            <option value="B-">B-</option>
+                            <option value="O+">O+</option>
+                            <option value="O-">O-</option>
+                            <option value="AB+">AB+</option>
+                            <option value="AB-">AB-</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label fw-bold">Units / بوتلیں *</label>
+                        <input type="number" min="1" max="10" class="form-control" @bind="newRequest.UnitsRequired" />
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label fw-bold">Urgency / نوعیت *</label>
+                        <select class="form-select" @bind="newRequest.Urgency">
+                            <option value="Critical">Critical Emergency / انتہائی ایمرجنسی</option>
+                            <option value="High">High / فوری</option>
+                            <option value="Normal">Normal / معمول</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label fw-bold">Hospital Name / ہسپتال *</label>
+                        <input class="form-control" placeholder="e.g. PIMS Hospital" @bind="newRequest.HospitalName" />
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label fw-bold">City / شہر *</label>
+                        <input class="form-control" placeholder="e.g. Islamabad" @bind="newRequest.City" />
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label fw-bold">Attendant Phone / رابطہ نمبر *</label>
+                        <input class="form-control" placeholder="03xx-xxxxxxx" @bind="newRequest.ContactPhone" />
+                    </div>
+                    @if (newRequest.Urgency == "Critical")
                     {
-                        <button type="button" class="btn btn-outline-danger w-100 fw-semibold py-2" @onclick="StartVoiceNote">
-                            <div>Voice Note</div>
-                            <span class="ur-pill">وائس پیغام</span>
+                        <div class="col-12 mt-2">
+                            <div class="alert alert-danger py-2 mb-0 rounded-4">
+                                <div class="fw-bold">Critical Emergency: Family replacement donor exempted</div>
+                                <span class="ur-sub text-danger" style="text-align:left;">انتہائی ایمرجنسی کی صورت میں فیملی متبادل ڈونر کی شرط معاف ہے</span>
+                            </div>
+                        </div>
+                    }
+                                        @if (newRequest.Urgency != "Critical")
+                    {
+                        <div class="col-12 mt-2">
+                            <div class="p-3 rounded-4 border border-warning bg-warning-subtle">
+                                <div class="fw-bold text-dark mb-2">Mandatory Family Replacement Donor (Required when Urgency is High/Normal) *</div>
+                                <div class="row g-2">
+                                    <div class="col-12 col-md-6">
+                                        <input class="form-control" placeholder="Family Replacement Donor Name *" @bind="newRequest.FamilyDonorName" />
+                                    </div>
+                                    <div class="col-12 col-md-6">
+                                        <input class="form-control" placeholder="Family Replacement Donor Phone *" @bind="newRequest.FamilyDonorPhone" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    <div class="col-12">
+                        <button class="btn btn-danger btn-lg w-100 fw-bold py-3 rounded-4 shadow-sm" @onclick="CreateRequest">
+                            <div>Submit Emergency Blood Request</div>
+                            <span class="ur-pill text-white mt-1" style="font-size:1rem;">ہنگامی خون کی درخواست جمع کروائیں</span>
                         </button>
-                    }
-                    else
-                    {
-                        <button type="button" class="btn btn-warning w-100 fw-bold py-2" @onclick="StopVoiceNote">Stop / روکیں</button>
-                    }
-                </div>
-                <div class="col-6 col-md-2 d-flex flex-column justify-content-end">
-                    <button class="btn btn-danger w-100 fw-bold py-2" @onclick="CreateRequest">
-                        <div>+ Publish Request</div>
-                        <span class="ur-pill text-white">درخواست شائع کریں</span>
-                    </button>
-                </div>
-
-                @if (newRequest.Urgency != "Critical")
-                {
-                    <div class="col-12 mt-2">
-                        <div class="p-3 rounded-4 border border-warning bg-warning-subtle row g-2">
-                            <div class="col-12">
-                                <div class="fw-bold text-dark">Family Replacement Donor Required *</div>
-                                <span class="ur-sub text-dark" style="text-align:left;">فیملی متبادل ڈونر کی معلومات درج کرنا لازمی ہے</span>
-                            </div>
-                            <div class="col-12 col-md-6">
-                                <input class="form-control" placeholder="Family Donor Name / متبادل ڈونر کا نام *" @bind="newRequest.FamilyDonorName" />
-                            </div>
-                            <div class="col-12 col-md-6">
-                                <input class="form-control" placeholder="Family Donor Phone / متبادل ڈونر کا فون نمبر *" @bind="newRequest.FamilyDonorPhone" />
-                            </div>
-                        </div>
                     </div>
-                }
-                else
-                {
-                    <div class="col-12 mt-2">
-                        <div class="alert alert-danger py-2 mb-0 rounded-4">
-                            <div class="fw-bold">Critical Emergency: Family replacement donor exempted</div>
-                            <span class="ur-sub text-danger" style="text-align:left;">انتہائی ایمرجنسی کی صورت میں فیملی متبادل ڈونر کی شرط معاف ہے</span>
-                        </div>
-                    </div>
-                }
+                </div>
             </div>
         </div>
 
@@ -317,95 +398,72 @@
                 <h5 class="mb-0 fw-bold">Voluntary Blood Donation Offer &amp; Medical Health Screening Form</h5>
                 <span class="ur-sub text-white" style="text-align:left; font-size:1rem;">رضاکارانہ خون عطیہ کی پیشکش اور لازمی طبی معائنہ فارم</span>
             </div>
-            <div class="card-body row g-3 p-4">
-                <div class="col-12">
-                    <div class="alert alert-info py-2 px-3 mb-0 rounded-4">
-                        <div class="fw-bold small">Live Cloud Database Storage (Supabase: donors table)</div>
-                        <span class="ur-sub text-dark" style="text-align:left;">آپ کی معلومات اور طبی کلیئرنس براہِ راست ہسپتال بلڈ بینک ڈیٹا بیس میں محفوظ ہوتی ہیں</span>
+            <div class="card-body p-4">
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-bold">Full Name / پورا نام *</label>
+                        <input class="form-control" placeholder="Enter your full name" @bind="newDonor.FullName" />
                     </div>
-                </div>
-
-                <div class="col-12 col-md-6">
-                    <label class="form-label fw-bold mb-0">Donor Full Name *</label>
-                    <span class="ur-sub text-muted" style="text-align:left;">ڈونر کا پورا نام</span>
-                    <input class="form-control form-control-lg" placeholder="e.g. Muhammad Ali" @bind="newDonor.FullName" />
-                </div>
-                <div class="col-12 col-md-6">
-                    <label class="form-label fw-bold mb-0">Donor CNIC * (Security Verified)</label>
-                    <span class="ur-sub text-muted" style="text-align:left;">شناختی کارڈ نمبر (سیکیورٹی تصدیق شدہ)</span>
-                    <input class="form-control form-control-lg" placeholder="35202-1234567-1" @bind="newDonor.CNIC" />
-                </div>
-                <div class="col-12 col-md-4">
-                    <label class="form-label fw-bold mb-0">Mobile / WhatsApp *</label>
-                    <span class="ur-sub text-muted" style="text-align:left;">موبائل یا واٹس ایپ نمبر</span>
-                    <input class="form-control" placeholder="0300-1234567" @bind="newDonor.Phone" />
-                </div>
-                <div class="col-6 col-md-4">
-                    <label class="form-label fw-bold mb-0">Blood Group *</label>
-                    <span class="ur-sub text-muted" style="text-align:left;">آپ کا بلڈ گروپ</span>
-                    <select class="form-select fw-bold text-danger" @bind="newDonor.BloodGroup"><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select>
-                </div>
-                <div class="col-6 col-md-4">
-                    <label class="form-label fw-bold mb-0">Age (18-65) *</label>
-                    <span class="ur-sub text-muted" style="text-align:left;">عمر (18 سے 65 سال)</span>
-                    <input type="number" min="18" max="65" class="form-control" @bind="newDonor.Age" />
-                </div>
-                <div class="col-12 col-md-6">
-                    <label class="form-label fw-bold mb-0">City *</label>
-                    <span class="ur-sub text-muted" style="text-align:left;">شہر کا نام</span>
-                    <input class="form-control" placeholder="e.g. Islamabad, Lahore" @bind="newDonor.City" />
-                </div>
-                <div class="col-12 col-md-6">
-                    <label class="form-label fw-bold mb-0">Preferred Hospital Blood Bank *</label>
-                    <span class="ur-sub text-muted" style="text-align:left;">قریبی ہسپتال بلڈ بینک کا نام</span>
-                    <input class="form-control" placeholder="e.g. PIMS Hospital Blood Bank" @bind="newDonor.HospitalName" />
-                </div>
-
-                <!-- 4-Point Medical Screening Checklist -->
-                <div class="col-12 mt-4">
-                    <div class="p-3 p-md-4 rounded-4 border border-danger bg-light">
-                        <h6 class="fw-bold text-danger mb-0">Mandatory Health &amp; Disease Declaration (Blood Safety Check) *</h6>
-                        <span class="ur-sub text-danger fw-bold mb-3" style="text-align:left;">خون عطیہ کرنے سے پہلے تصدیق کریں کہ آپ کو درج ذیل میں سے کوئی بیماری یا طبی مسئلہ نہیں ہے:</span>
-
-                        <div class="form-check mb-3 p-3 bg-white rounded-4 border shadow-sm">
-                            <input class="form-check-input mt-2" style="transform:scale(1.2);" type="checkbox" id="chk1" @bind="noInfectiousDisease" />
-                            <label class="form-check-label w-100 ps-2" for="chk1">
-                                <div class="fw-bold text-dark">1. I do NOT have Hepatitis B, Hepatitis C, HIV/AIDS, Malaria, or Syphilis.</div>
-                                <span class="ur-check">مجھے ہیپاٹائٹس بی، ہیپاٹائٹس سی، ایچ آئی وی (ایڈز)، ملیریا یا کوئی متعدی بیماری نہیں ہے۔</span>
-                            </label>
-                        </div>
-
-                        <div class="form-check mb-3 p-3 bg-white rounded-4 border shadow-sm">
-                            <input class="form-check-input mt-2" style="transform:scale(1.2);" type="checkbox" id="chk2" @bind="noRecentFever" />
-                            <label class="form-check-label w-100 ps-2" for="chk2">
-                                <div class="fw-bold text-dark">2. I have NOT had fever, infection, antibiotics, or surgery in the last 14 days.</div>
-                                <span class="ur-check">پچھلے 14 دنوں میں مجھے بخار، انفیکشن، اینٹی بائیوٹکس ادویات یا کوئی آپریشن نہیں ہوا۔</span>
-                            </label>
-                        </div>
-
-                        <div class="form-check mb-3 p-3 bg-white rounded-4 border shadow-sm">
-                            <input class="form-check-input mt-2" style="transform:scale(1.2);" type="checkbox" id="chk3" @bind="normalHeartBp" />
-                            <label class="form-check-label w-100 ps-2" for="chk3">
-                                <div class="fw-bold text-dark">3. I have NO heart disease, severe blood pressure, or insulin diabetes (Weight &gt; 50kg).</div>
-                                <span class="ur-check">مجھے دل کی بیماری، شدید بلڈ پریشر یا شوگر (انسولین) کا مسئلہ نہیں ہے اور میرا وزن 50 کلو سے زیادہ ہے۔</span>
-                            </label>
-                        </div>
-
-                        <div class="form-check p-3 bg-white rounded-4 border shadow-sm">
-                            <input class="form-check-input mt-2" style="transform:scale(1.2);" type="checkbox" id="chk4" @bind="noRecentDonation" />
-                            <label class="form-check-label w-100 ps-2" for="chk4">
-                                <div class="fw-bold text-dark">4. I have NOT donated blood anywhere in the last 90 days (3 months).</div>
-                                <span class="ur-check">میں نے پچھلے 90 دنوں (3 مہینوں) کے دوران کہیں بھی خون عطیہ نہیں کیا۔</span>
-                            </label>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-bold">CNIC / شناختی کارڈ نمبر *</label>
+                        <input class="form-control" placeholder="e.g. 38301-1234567-1" @bind="newDonor.CNIC" />
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <label class="form-label fw-bold">Blood Group / بلڈ گروپ *</label>
+                        <select class="form-select" @bind="newDonor.BloodGroup">
+                            <option value="A+">A+</option>
+                            <option value="A-">A-</option>
+                            <option value="B+">B+</option>
+                            <option value="B-">B-</option>
+                            <option value="O+">O+</option>
+                            <option value="O-">O-</option>
+                            <option value="AB+">AB+</option>
+                            <option value="AB-">AB-</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <label class="form-label fw-bold">Age (18-65) / عمر *</label>
+                        <input type="number" class="form-control" @bind="newDonor.Age" />
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label fw-bold">Phone / فون نمبر *</label>
+                        <input class="form-control" placeholder="03xx-xxxxxxx" @bind="newDonor.Phone" />
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-bold">City / شہر *</label>
+                        <input class="form-control" placeholder="e.g. Islamabad" @bind="newDonor.City" />
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-bold">Hospital Blood Bank / ہسپتال *</label>
+                        <input class="form-control" placeholder="e.g. PIMS Hospital" @bind="newDonor.HospitalName" />
+                    </div>
+                    <div class="col-12">
+                        <div class="p-3 rounded-4 bg-light border">
+                            <div class="fw-bold text-danger mb-2">Mandatory 4-Point Infectious Disease &amp; Health Screening:</div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" @bind="noInfectiousDisease" id="tab2Chk1" />
+                                <label class="form-check-label" for="tab2Chk1">I am completely free from Hepatitis B, Hepatitis C, HIV/AIDS, Malaria, and Syphilis.</label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" @bind="noRecentFever" id="tab2Chk2" />
+                                <label class="form-check-label" for="tab2Chk2">I have had no fever, major surgery, dental extraction, or tattoo in the last 6 months.</label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" @bind="normalHeartBp" id="tab2Chk3" />
+                                <label class="form-check-label" for="tab2Chk3">My weight is above 50 kg and my Hemoglobin &amp; Blood Pressure are normal.</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" @bind="noRecentDonation" id="tab2Chk4" />
+                                <label class="form-check-label" for="tab2Chk4">I voluntarily consent to donate blood and confirm all medical details above are true.</label>
+                            </div>
                         </div>
                     </div>
-                </div>
-
-                <div class="col-12 mt-3">
-                    <button class="btn btn-success btn-lg w-100 fw-bold py-3 rounded-4 shadow-sm" @onclick="RegisterDonor">
-                        <div>Submit Voluntary Donation Offer &amp; Save to Hospital Bank</div>
-                        <span class="ur-pill text-white mt-1" style="font-size:1rem;">رضاکارانہ خون عطیہ جمع کروائیں اور بلڈ بینک میں محفوظ کریں</span>
-                    </button>
+                    <div class="col-12">
+                        <button class="btn btn-success btn-lg w-100 fw-bold py-3 rounded-4 shadow-sm" @onclick="RegisterDonor">
+                            <div>Submit Voluntary Donation Offer &amp; Save to Hospital Bank</div>
+                            <span class="ur-pill text-white mt-1" style="font-size:1rem;">رضاکارانہ خون عطیہ جمع کروائیں اور بلڈ بینک میں محفوظ کریں</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -540,8 +598,9 @@
 </div>
 
 @code {
+    private bool showFamilyDonorBox = false;
     private string activeTab = "requests", alertMessage = "", filterGroup = "", filterCity = "", adminPinInput = "";
-    private bool isRecording = false, isAdmin = false, alertIsError = false;
+    private bool isRecording = false, isAdmin = false, alertIsError = false, isInlineNewDonor = false, inlineChk1 = false, inlineChk2 = false, inlineChk3 = false, inlineChk4 = false;
     private List<BloodRequest> requests = new();
     private List<Donor> donors = new();
     private List<Donation> donations = new();
@@ -554,7 +613,7 @@
     private bool noRecentDonation = false;
 
     private BloodRequest? selectedRequestForDonation = null;
-    private int selectedDonorId = 0;
+    private int selectedDonorId = 0, pendingDonationRequestId = 0; private string donorVerifyInput = "", selectedTimeSlot = "Immediate (Within 1 Hour)", hospitalPassMessage = "";
 
     private void ShowAlert(string msg, bool isError = false)
     {
@@ -601,13 +660,22 @@
             return;
         }
         var donor = donors.FirstOrDefault(d => d.DonorId == selectedDonorId);
+        if (donor == null) { ShowAlert("Donor not found.", true); return; }
+        var cleanInput = (donorVerifyInput ?? "").Trim().Replace("-", "");
+        var cleanCnic = (donor.CNIC ?? "").Trim().Replace("-", "");
+        var cleanPhone = (donor.Phone ?? "").Trim().Replace("-", "");
+        if (string.IsNullOrEmpty(cleanInput) || (cleanInput != cleanCnic && cleanInput != cleanPhone))
+        {
+            ShowAlert("Security Verification Failed: Entered CNIC or Phone does not match this donor!", true);
+            return;
+        }
         if (donor == null) return;
 
         try
         {
             var msg = await DonorSvc.DonateToRequestAsync(selectedRequestForDonation, donor);
-            selectedRequestForDonation = null;
-            ShowAlert(msg);
+            selectedRequestForDonation = null; donorVerifyInput = "";
+            var token = new Random().Next(1000, 9999); hospitalPassMessage = $"Token: #LP-{token}\nDonor: {donor.FullName} ({donor.BloodGroup})\nPatient: {selectedRequestForDonation?.PatientName ?? "Patient"}\nHospital: {selectedRequestForDonation?.HospitalName ?? donor.HospitalName} ({selectedRequestForDonation?.City ?? donor.City})\nScheduled Time: {selectedTimeSlot}"; ShowAlert(msg);
             await LoadAllData();
         }
         catch (Exception ex) { ShowAlert(ex.Message, true); }
@@ -635,13 +703,13 @@
         }
         if (newRequest.Urgency != "Critical" && (string.IsNullOrWhiteSpace(newRequest.FamilyDonorName) || string.IsNullOrWhiteSpace(newRequest.FamilyDonorPhone)))
         {
-            ShowAlert("Family Replacement Donor is required / غیر ایمرجنسی کیسز میں فیملی متبادل ڈونر دینا لازمی ہے!", true);
+            showFamilyDonorBox = true; ShowAlert("Family Replacement Donor is required / غیر ایمرجنسی کیسز میں فیملی متبادل ڈونر دینا لازمی ہے!", true);
             return;
         }
         try
         {
             await DonorSvc.PostRequestAsync(newRequest);
-            newRequest = new();
+            newRequest = new(); showFamilyDonorBox = false;
             ShowAlert("Request published to Supabase Cloud! / مریض کی درخواست شائع ہو گئی ہے!");
             await LoadAllData();
         }
@@ -655,7 +723,22 @@
         catch (Exception ex) { ShowAlert(ex.Message, true); }
     }
 
-    private async Task SearchDonors() => donors = await DonorSvc.GetDonorsAsync(filterGroup, filterCity);
+    private async Task SearchDonors()
+    {
+        try
+        {
+            donors = await DonorSvc.GetDonorsAsync(filterGroup, filterCity);
+            activeTab = "donors";
+            if (donors.Count > 0)
+                ShowAlert($"Found {donors.Count} matching donor(s)!");
+            else
+                ShowAlert("No donors found matching your filter criteria.", true);
+        }
+        catch (Exception ex)
+        {
+            ShowAlert(ex.Message, true);
+        }
+    }
 
     private async Task ToggleAvailability(Donor d)
     {
@@ -669,6 +752,69 @@
         if (!isAdmin) return;
         try { await DonorSvc.DeleteDonorAsync(id); ShowAlert("Removed / ہٹا دیا گیا"); await LoadAllData(); }
         catch (Exception ex) { ShowAlert(ex.Message, true); }
+    }
+
+            private async Task RegisterAndDonateInline()
+    {
+        if (selectedRequestForDonation == null) return;
+        if (string.IsNullOrWhiteSpace(newDonor.FullName) || string.IsNullOrWhiteSpace(newDonor.CNIC) || string.IsNullOrWhiteSpace(newDonor.Phone))
+        {
+            ShowAlert("Please enter Full Name, CNIC, and Phone Number.", true);
+            return;
+        }
+        if (newDonor.Age < 18 || newDonor.Age > 65)
+        {
+            ShowAlert("Donor age must be between 18 and 65 years.", true);
+            return;
+        }
+        if (!inlineChk1 || !inlineChk2 || !inlineChk3 || !inlineChk4)
+        {
+            ShowAlert("All 4 medical screening checks must be confirmed before donating.", true);
+            return;
+        }
+        try
+        {
+            var savedDonorName = newDonor.FullName;
+            var savedBloodGroup = selectedRequestForDonation.BloodGroup;
+            var savedPatientName = selectedRequestForDonation.PatientName;
+            var savedHospital = selectedRequestForDonation.HospitalName;
+            var savedCity = selectedRequestForDonation.City;
+
+            newDonor.BloodGroup = savedBloodGroup;
+            newDonor.HealthCleared = true;
+            newDonor.IsAvailable = true;
+            if (string.IsNullOrWhiteSpace(newDonor.City)) newDonor.City = savedCity;
+            if (string.IsNullOrWhiteSpace(newDonor.HospitalName)) newDonor.HospitalName = savedHospital;
+
+            var savedVolName = newDonor.FullName; var savedVolGroup = newDonor.BloodGroup; var savedVolHospital = newDonor.HospitalName; var savedVolCity = newDonor.City;
+            await DonorSvc.AddDonorAsync(newDonor);
+            await LoadAllData();
+
+            var createdDonor = donors.OrderByDescending(d => d.DonorId).FirstOrDefault(d => d.CNIC == newDonor.CNIC)
+                               ?? donors.OrderByDescending(d => d.DonorId).FirstOrDefault();
+            if (createdDonor != null)
+            {
+                await DonorSvc.DonateToRequestAsync(selectedRequestForDonation, createdDonor);
+            }
+
+            var baseTime = DateTime.Now.AddMinutes(30 + ((donations.Count % 12) * 30));
+            var assignedSlot = $"{baseTime:hh:mm tt} - {baseTime.AddMinutes(30):hh:mm tt} (Today)";
+            var token = new Random().Next(1000, 9999);
+
+            newDonor = new();
+            inlineChk1 = inlineChk2 = inlineChk3 = inlineChk4 = false;
+            isInlineNewDonor = false;
+            selectedRequestForDonation = null;
+            donorVerifyInput = "";
+
+            hospitalPassMessage = $"Token: #LP-{token}\nDonor: {savedDonorName} ({savedBloodGroup})\nPatient: {savedPatientName}\nHospital: {savedHospital} ({savedCity})\nHospital Assigned Time: {assignedSlot}\n\nInstruction: Please report strictly within your hospital-assigned time slot to prevent overcrowding at the Blood Bank.";
+            ShowAlert("New donor registered & hospital appointment slip generated!");
+            await LoadAllData();
+        }
+        catch (Exception ex)
+        {
+            ShowAlert(ex.Message, true);
+        }
     }
 
     private async Task RegisterDonor()
@@ -696,13 +842,79 @@
 
         try
         {
+                        var savedName = newDonor.FullName;
+            var savedGroup = newDonor.BloodGroup;
+            var savedHospital = newDonor.HospitalName;
+            var savedCity = newDonor.City;
+
+            // Hospital Anti-Rush Auto-Scheduler (har donor ko alag 30-minute slot taake rush na barhe)
+            var baseTime = DateTime.Today.AddHours(9).AddMinutes((donors.Count % 20) * 30);
+            var assignedSlot = $"{baseTime:hh:mm tt} - {baseTime.AddMinutes(30):hh:mm tt} (Tomorrow / Agle Din)";
+            var token = new Random().Next(1000, 9999);
+
+            newDonor.HealthNotes = $"{newDonor.HealthNotes} | Assigned Slot: {assignedSlot} (Token #LP-{token})";
+
+            var savedVolName = newDonor.FullName; var savedVolGroup = newDonor.BloodGroup; var savedVolHospital = newDonor.HospitalName; var savedVolCity = newDonor.City;
             await DonorSvc.AddDonorAsync(newDonor);
             newDonor = new();
             noInfectiousDisease = noRecentFever = normalHeartBp = noRecentDonation = false;
-            ShowAlert("Saved to Hospital Blood Bank! / مبارک ہو! آپ کی رضاکارانہ خون عطیہ کی پیشکش ہسپتال بلڈ بینک میں محفوظ ہو گئی ہے!");
+
+            hospitalPassMessage = $"Token: #LP-{token}\nDonor: {savedName} ({savedGroup})\nHospital: {savedHospital} ({savedCity})\nHospital Assigned Time: {assignedSlot}\n\nInstruction: Please report strictly within your hospital-assigned time slot to prevent overcrowding at the Blood Bank.";
+            var baseTimeV = DateTime.Now.AddMinutes(30 + ((donations.Count % 12) * 30));
+            var assignedSlotV = $"{baseTimeV:hh:mm tt} - {baseTimeV.AddMinutes(30):hh:mm tt} (Today)";
+            var tokenV = new Random().Next(1000, 9999);
+            hospitalPassMessage = $"Token: #LP-{tokenV}\nDonor: {savedVolName} ({savedVolGroup})\nHospital: {savedVolHospital} ({savedVolCity})\nHospital Assigned Reporting Time: {assignedSlotV}\n\nInstruction: Please report strictly within your hospital-assigned time slot to prevent overcrowding at the Blood Bank.";
+            ShowAlert($"Registered! Reporting Time: {assignedSlotV}");
             activeTab = "donors";
             await LoadAllData();
+            if (pendingDonationRequestId > 0)
+            {
+                var targetReq = requests.FirstOrDefault(x => x.RequestId == pendingDonationRequestId);
+                var latestDonor = donors.OrderByDescending(d => d.DonorId).FirstOrDefault();
+                if (targetReq != null)
+                {
+                    selectedRequestForDonation = targetReq;
+                    if (latestDonor != null)
+                    {
+                        selectedDonorId = latestDonor.DonorId;
+                        donorVerifyInput = latestDonor.CNIC ?? latestDonor.Phone ?? "";
+                    }
+                    activeTab = "requests";
+                    ShowAlert("Added to Blood Bank! Now tap 'Confirm Blood Donation' below.");
+                }
+                pendingDonationRequestId = 0;
+            }
         }
         catch (Exception ex) { ShowAlert(ex.Message, true); }
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

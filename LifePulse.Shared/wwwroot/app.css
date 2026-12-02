@@ -59,3 +59,147 @@ h1:focus {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
     text-align: start;
 }
+
+/* =========================================================
+   MOBILE ONLY STYLES (Website Desktop par koi asar nahi hoga)
+   ========================================================= */
+
+label, button, .btn, .nav-link {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+@media (max-width: 768px) {
+    .top-row {
+        display: none !important;
+    }
+
+    .hero-header, [style*="linear-gradient"] {
+        padding: 16px !important;
+        border-radius: 14px !important;
+    }
+
+    .nav-tabs, .tab-bar, [role="tablist"] {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        gap: 8px !important;
+        padding: 8px !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .nav-tabs > *, .tab-bar > *, [role="tablist"] > * {
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
+        padding: 8px 14px !important;
+        font-size: 0.85rem !important;
+    }
+
+    .row > [class*="col-"],
+    form div[style*="grid"],
+    form div[style*="flex"] {
+        width: 100% !important;
+        max-width: 100% !important;
+        flex: 0 0 100% !important;
+        grid-template-columns: 1fr !important;
+    }
+
+    input, select, textarea {
+        width: 100% !important;
+        font-size: 16px !important;
+    }
+
+    button[type="submit"], .btn-danger, .btn-outline-danger {
+        width: 100% !important;
+        margin-top: 8px !important;
+    }
+
+    table {
+        display: block !important;
+        width: 100% !important;
+        overflow-x: auto !important;
+        white-space: nowrap !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    th, td {
+        padding: 10px 12px !important;
+        font-size: 0.85rem !important;
+        white-space: nowrap !important;
+    }
+}
+
+/* =========================================================
+   MOBILE PRO POLISH (Viva / Presentation Ready)
+   ========================================================= */
+@media (max-width: 768px) {
+    /* 1. Admin PIN input box ko poora dikhayein ('Adm' katne se bachayein) */
+    input[placeholder*="Admin"] {
+        min-width: 135px !important;
+        flex: 1 1 100% !important;
+        margin-bottom: 6px !important;
+    }
+
+    /* 2. 4 Health Checkboxes ko narrow column se nikal kar full-width clean cards banayein */
+    .form-check, [class*="col-md-3"], [class*="col-md-6"] {
+        width: 100% !important;
+        max-width: 100% !important;
+        flex: 0 0 100% !important;
+    }
+
+    .form-check-label {
+        display: block !important;
+        width: 100% !important;
+        line-height: 1.5 !important;
+    }
+
+    /* 3. Tables ke columns ko katne se bachayein aur clean minimum width dein */
+    table th, table td {
+        min-width: 110px !important;
+        white-space: normal !important;
+        word-break: break-word !important;
+    }
+
+    /* 4. Compact Navigation Tabs taake neeche wala form/table foran nazar aaye */
+    .card-body > button, .nav-pills button, .d-grid > button {
+        padding-top: 8px !important;
+        padding-bottom: 8px !important;
+    }
+}
+
+/* =========================================================
+   TAB 1 & TAB 2 CHECKBOX + SYNC BUTTON FIX (Mobile Only)
+   ========================================================= */
+@media (max-width: 768px) {
+    /* Top Header Sync button ko katne se bachayein */
+    .hero-header .d-flex, [style*="linear-gradient"] .d-flex {
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+    }
+
+    /* Tab 2 ke 4 Health Checkboxes ko narrow hone se bachayein */
+    .form-check {
+        display: flex !important;
+        align-items: flex-start !important;
+        gap: 10px !important;
+        padding: 12px !important;
+        width: 100% !important;
+    }
+
+    .form-check-input {
+        width: 22px !important;
+        height: 22px !important;
+        min-width: 22px !important;
+        margin-top: 3px !important;
+        margin-left: 0 !important;
+        flex: 0 0 22px !important;
+    }
+
+    .form-check-label {
+        flex: 1 1 auto !important;
+        width: auto !important;
+        white-space: normal !important;
+        word-break: normal !important;
+    }
+}
