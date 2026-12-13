@@ -1,4 +1,4 @@
-﻿pipeline {
+pipeline {
     agent any
 
     environment {
@@ -18,7 +18,7 @@
         stage('Build Docker Image') {
             steps {
                 echo 'Building multi-stage ASP.NET 10.0 Docker image...'
-                sh "docker build -t \:latest ."
+                sh 'docker build -t ${IMAGE_NAME}:latest .'
             }
         }
 
@@ -26,11 +26,11 @@
             steps {
                 echo 'Restarting LifePulse API container on lifepulse-net...'
                 sh '''
-                    docker stop  || true
-                    docker rm  || true
-                    docker run -d --name  --network  -p 8080:8080 \
+                    docker stop ${CONTAINER_NAME} || true
+                    docker rm ${CONTAINER_NAME} || true
+                    docker run -d --name ${CONTAINER_NAME} --network ${NETWORK_NAME} -p 8080:8080 \
                       -e "ConnectionStrings__SupabaseDb=Host=lifepulse-db;Port=5432;Database=lifepulse;Username=postgres;Password=shehiryar@123" \
-                      :latest
+                      ${IMAGE_NAME}:latest
                 '''
             }
         }
